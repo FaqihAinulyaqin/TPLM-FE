@@ -1,30 +1,72 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// Unit tests for the LMS application models and providers.
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:lms_sdn_227_margut/main.dart';
+import 'package:lms_sdn_227_margut/models/user.dart';
+import 'package:lms_sdn_227_margut/providers/api_provider.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('User Model Tests', () {
+    test('User model can be created with required fields', () {
+      final user = User(
+        id: 1,
+        name: 'Test User',
+        username: 'testuser',
+        role: 'guru',
+      );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      expect(user.id, 1);
+      expect(user.name, 'Test User');
+      expect(user.username, 'testuser');
+      expect(user.role, 'guru');
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('User model can be created from JSON', () {
+      final json = {
+        'id': 2,
+        'name': 'Andi',
+        'username': 'andi',
+        'role': 'murid',
+      };
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+      final user = User.fromJson(json);
+
+      expect(user.id, 2);
+      expect(user.name, 'Andi');
+      expect(user.username, 'andi');
+      expect(user.role, 'murid');
+    });
+  });
+
+  group('API Provider Tests', () {
+    test('API Provider mock mode is enabled by default', () {
+      expect(APIProvider.isMockMode(), true);
+    });
+
+    test('API Provider can toggle mock mode', () {
+      final initialMode = APIProvider.isMockMode();
+      APIProvider.toggleMockAPI(!initialMode);
+      expect(APIProvider.isMockMode(), !initialMode);
+      // Reset
+      APIProvider.toggleMockAPI(initialMode);
+    });
+
+    test('Mock login returns user with guru role for guru username', () async {
+      APIProvider.toggleMockAPI(true);
+      final user = await APIProvider.login('guru', 'password123');
+
+      expect(user.role, 'guru');
+      expect(user.username, 'guru');
+    });
+
+    test(
+      'Mock login returns user with murid role for murid username',
+      () async {
+        APIProvider.toggleMockAPI(true);
+        final user = await APIProvider.login('murid', 'password123');
+
+        expect(user.role, 'murid');
+        expect(user.username, 'murid');
+      },
+    );
   });
 }
