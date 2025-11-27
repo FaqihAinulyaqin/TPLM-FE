@@ -3,7 +3,7 @@ import '../providers/api_provider.dart';
 import '../models/user.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({Key? key}) : super(key: key);
+  const LoginPage({super.key});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -88,13 +88,9 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 30),
 
               // Logo
-              Container(
+              SizedBox(
                 width: 240,
                 height: 240,
-                // decoration: BoxDecoration(
-                //   shape: BoxShape.circle,
-                //   // color: Colors.blue.withValues(alpha: 0.1),
-                // ),
                 child: Center(
                   child: Image.asset(
                     '/Logo/image.png',
