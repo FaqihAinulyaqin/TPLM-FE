@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../providers/api_provider.dart';
 import '../models/user.dart';
+import 'dashboard.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -43,12 +44,13 @@ class _LoginPageState extends State<LoginPage> {
       );
 
       if (mounted) {
-        // Simpan user info dan navigate ke home page
-        // Sesuaikan route dengan navigasi app Anda
+        // Navigate to dashboard
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Selamat datang kembali, ${user.name}!')),
         );
-        // Navigator.of(context).pushReplacementNamed('/home');
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => DashboardPage(user: user)),
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -94,8 +96,6 @@ class _LoginPageState extends State<LoginPage> {
                 child: Center(
                   child: Image.asset(
                     '/Logo/image.png',
-                    // width: 100,
-                    // height: 100,
                     errorBuilder: (context, error, stackTrace) {
                       return Icon(
                         Icons.school,
