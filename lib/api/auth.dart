@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import '../models/user.dart';
+import '../utils/api_response_handler.dart';
 
 class AuthAPI {
   static final Dio _dio = Dio();
@@ -15,7 +16,18 @@ class AuthAPI {
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return User.fromJson(response.data['user']);
+        // Try multiple response formats
+        dynamic userData = APIResponseHandler.extractData(
+          response,
+          key: 'user',
+        );
+
+        // If data is nested under 'data', try extracting user from there
+        if (userData is Map && userData.containsKey('user')) {
+          userData = userData['user'];
+        }
+
+        return User.fromJson(userData);
       } else {
         throw Exception('Failed to login: ${response.statusCode}');
       }

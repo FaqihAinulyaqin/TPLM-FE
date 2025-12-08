@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import '../models/user.dart';
+import '../api/class_api.dart';
+import '../models/class.dart';
 
 class JoinClassPage extends StatefulWidget {
-  const JoinClassPage({super.key});
+  final User user;
+  const JoinClassPage({super.key, required this.user});
 
   @override
   State<JoinClassPage> createState() => _JoinClassPageState();
@@ -30,21 +34,24 @@ class _JoinClassPageState extends State<JoinClassPage> {
     });
 
     try {
-      // TODO: Call API to join class with code
-      await Future.delayed(const Duration(seconds: 2));
+      final ClassRoom joinedClass = await ClassAPI.joinClass(
+        _classCodeController.text.trim(),
+        widget.user.id,
+      );
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Berhasil bergabung dengan kelas')),
-        );
-        Navigator.pop(context);
-      }
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Berhasil bergabung dengan kelas')),
+      );
+
+      Navigator.pop(context, joinedClass);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal bergabung dengan kelas: $e')),
-        );
-      }
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal bergabung dengan kelas: $e')),
+      );
     } finally {
       if (mounted) {
         setState(() {

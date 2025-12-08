@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../views/class_detail.dart';
 
 class ClassCard extends StatelessWidget {
   final int classId;
@@ -6,6 +7,7 @@ class ClassCard extends StatelessWidget {
   final String teacherName;
   final String classCode;
   final VoidCallback onTap;
+  final bool isTeacher;
 
   const ClassCard({
     super.key,
@@ -14,6 +16,7 @@ class ClassCard extends StatelessWidget {
     required this.teacherName,
     required this.classCode,
     required this.onTap,
+    this.isTeacher = false,
   });
 
   @override
@@ -57,7 +60,19 @@ class ClassCard extends StatelessWidget {
           ],
         ),
         isThreeLine: true,
-        onTap: onTap,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ClassDetailPage(
+                classId: classId,
+                className: className,
+                teacherName: teacherName,
+                isTeacher: isTeacher,
+              ),
+            ),
+          );
+        },
       ),
     );
   }

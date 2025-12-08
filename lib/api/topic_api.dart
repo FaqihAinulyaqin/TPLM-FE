@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import '../models/topic.dart';
+import '../utils/api_response_handler.dart';
 
 class TopicAPI {
   static final Dio _dio = Dio();
@@ -16,14 +17,15 @@ class TopicAPI {
     try {
       final response = await _dio.post(
         '$_baseUrl/classes/$classId/topics',
-        data: {
-          'type': type,
-          'title': title,
-        },
+        data: {'type': type, 'title': title},
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return Topic.fromJson(response.data['topic']);
+        dynamic topicData = APIResponseHandler.extractData(
+          response,
+          key: 'topic',
+        );
+        return Topic.fromJson(topicData);
       } else {
         throw Exception('Failed to create topic: ${response.statusCode}');
       }
@@ -76,7 +78,9 @@ class TopicAPI {
   // Mendapatkan detail topik
   static Future<Topic> getTopicDetail(int classId, int topicId) async {
     try {
-      final response = await _dio.get('$_baseUrl/classes/$classId/topics/$topicId');
+      final response = await _dio.get(
+        '$_baseUrl/classes/$classId/topics/$topicId',
+      );
 
       if (response.statusCode == 200) {
         return Topic.fromJson(response.data['topic']);
@@ -93,7 +97,9 @@ class TopicAPI {
   // Guru: Menghapus topik
   static Future<void> deleteTopic(int classId, int topicId) async {
     try {
-      final response = await _dio.delete('$_baseUrl/classes/$classId/topics/$topicId');
+      final response = await _dio.delete(
+        '$_baseUrl/classes/$classId/topics/$topicId',
+      );
 
       if (response.statusCode != 200 && response.statusCode != 204) {
         throw Exception('Failed to delete topic: ${response.statusCode}');

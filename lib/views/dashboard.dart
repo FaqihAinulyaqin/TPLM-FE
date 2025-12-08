@@ -18,23 +18,6 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  // TODO: Replace with actual data from API
-  // final List<Map<String, dynamic>> mockClasses = [
-  //   {
-  //     'id': 1,
-  //     'name': 'Matematika Kelas 5A',
-  //     'teacher': 'Ibu Siti',
-  //     'students': 28,
-  //   },
-  //   {
-  //     'id': 2,
-  //     'name': 'Bahasa Indonesia Kelas 5B',
-  //     'teacher': 'Pak Ahmad',
-  //     'students': 25,
-  //   },
-  //   {'id': 3, 'name': 'IPA Kelas 5A', 'teacher': 'Ibu Rani', 'students': 28},
-  // ];
-
   List<ClassRoom> classroom = [];
   bool _isLoading = false;
 
@@ -44,15 +27,25 @@ class _DashboardPageState extends State<DashboardPage> {
     });
 
     try {
-      classroom = await APIProvider.getMyClasses();
+      final result = await APIProvider.getMyClasses();
+
+      if (!mounted) return;
+
+      setState(() {
+        classroom = result;
+      });
     } catch (e) {
+      if (!mounted) return;
+
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Gagal memuat kelas: $e')));
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -205,37 +198,80 @@ class _DashboardPageState extends State<DashboardPage> {
                         className: classData.name,
                         teacherName: classData.teacher,
                         classCode: classData.code,
-                        onTap: () {
-                          // TODO: Navigate to class detail page
-                        },
+                        onTap: () {},
+                        isTeacher: widget.user.role == 'guru',
                       );
                     },
                   ),
           ),
         ],
       ),
+      // floatingActionButton: FloatingActionButton.extended(
+      //   onPressed: () {
+      //     if (widget.user.role == 'guru') {
+      //       Navigator.push(
+      //         context,
+      //         MaterialPageRoute(
+      //           builder: (context) => CreateClassPage(user: widget.user),
+      //         ),
+      //       );
+      //     } else {
+      //       Navigator.push(
+      //         context,
+      //         MaterialPageRoute(
+      //           builder: (context) => JoinClassPage(user: widget.user),
+      //         ),
+      //       );
+      //     }
+      //   },
+      //   backgroundColor: const Color(0xFF164863),
+      //   icon: Icon(
+      //     widget.user.role == 'guru' ? Icons.add : Icons.login,
+      //     color: Color(0xFFFFFFFF),
+      //   ),
+      //   label: Text(
+      //     widget.user.role == 'guru' ? 'Buat Kelas' : 'Bergabung',
+      //     style: TextStyle(color: Color(0xFFFFFFFF)),
+      //   ),
+      // ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
+        onPressed: () async {
           if (widget.user.role == 'guru') {
-            Navigator.push(
+            final result = await Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const CreateClassPage()),
+              MaterialPageRoute(
+                builder: (context) => CreateClassPage(user: widget.user),
+              ),
             );
+
+            if (result != null && mounted) {
+              setState(() {
+                classroom.add(result);
+              });
+            }
           } else {
-            Navigator.push(
+            final result = await Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const JoinClassPage()),
+              MaterialPageRoute(
+                builder: (context) => JoinClassPage(user: widget.user),
+              ),
             );
+
+            if (result != null && mounted) {
+              setState(() {
+                classroom.add(result);
+              });
+            }
           }
         },
         backgroundColor: const Color(0xFF164863),
         icon: Icon(
           widget.user.role == 'guru' ? Icons.add : Icons.login,
-          color: Color(0xFFFFFFFF),
+          color: Colors.white,
         ),
         label: Text(
           widget.user.role == 'guru' ? 'Buat Kelas' : 'Bergabung',
-          style: TextStyle(color: Color(0xFFFFFFFF)),
+          style: const TextStyle(color: Colors.white),
         ),
       ),
     );

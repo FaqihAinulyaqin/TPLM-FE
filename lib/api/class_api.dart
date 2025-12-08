@@ -2,21 +2,31 @@ import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import '../models/class.dart';
+import '../utils/api_response_handler.dart';
 
 class ClassAPI {
   static final Dio _dio = Dio();
   static final String _baseUrl = '${dotenv.env['API_HOST']}';
 
   // Guru: Membuat kelas baru
-  static Future<ClassRoom> createClass(String name) async {
+  static Future<ClassRoom> createClass(
+    String name,
+    String code,
+    int teacherId,
+  ) async {
     try {
       final response = await _dio.post(
         '$_baseUrl/classes',
-        data: {'name': name},
+        data: {'name': name, 'code': code, 'teacher_id': teacherId},
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return ClassRoom.fromJson(response.data['class']);
+        // Handle both { data: object } and { class: object }
+        dynamic classData = APIResponseHandler.extractData(
+          response,
+          key: 'class',
+        );
+        return ClassRoom.fromJson(classData);
       } else {
         throw Exception('Failed to create class: ${response.statusCode}');
       }
@@ -28,15 +38,20 @@ class ClassAPI {
   }
 
   // Murid: Bergabung ke kelas dengan kode
-  static Future<ClassRoom> joinClass(String code) async {
+  static Future<ClassRoom> joinClass(String code, int userId) async {
     try {
       final response = await _dio.post(
         '$_baseUrl/classes/join',
-        data: {'code': code},
+        data: {'code': code, 'user_id': userId},
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return ClassRoom.fromJson(response.data['class']);
+        // Handle both { data: object } and { class: object }
+        dynamic classData = APIResponseHandler.extractData(
+          response,
+          key: 'class',
+        );
+        return ClassRoom.fromJson(classData);
       } else {
         throw Exception('Failed to join class: ${response.statusCode}');
       }
@@ -53,7 +68,17 @@ class ClassAPI {
       final response = await _dio.get('$_baseUrl/classes');
 
       if (response.statusCode == 200) {
-        List<dynamic> classes = response.data['classes'];
+        // Handle both { data: array } and { classes: array }
+        dynamic classesData = APIResponseHandler.extractData(
+          response,
+          key: 'classes',
+        );
+        if (classesData == null) {
+          return [];
+        }
+        List<dynamic> classes = classesData is List
+            ? classesData
+            : [classesData];
         return classes.map((c) => ClassRoom.fromJson(c)).toList();
       } else {
         throw Exception('Failed to fetch classes: ${response.statusCode}');
@@ -71,7 +96,12 @@ class ClassAPI {
       final response = await _dio.get('$_baseUrl/classes/$classId');
 
       if (response.statusCode == 200) {
-        return ClassRoom.fromJson(response.data['class']);
+        // Handle both { data: object } and { class: object }
+        dynamic classData = APIResponseHandler.extractData(
+          response,
+          key: 'class',
+        );
+        return ClassRoom.fromJson(classData);
       } else {
         throw Exception('Failed to fetch class detail: ${response.statusCode}');
       }

@@ -20,9 +20,7 @@ class APIProvider {
   }
 
   static Future<List<ClassRoom>> getMyClasses() {
-    return useMockAPI
-        ? ClassAPIMock.getMyClasses() // Ambil data kelas mock
-        : ClassAPI.getMyClasses(); // Ambil data kelas dari API nyata
+    return useMockAPI ? ClassAPIMock.getMyClasses() : ClassAPI.getMyClasses();
   }
 
   // Fungsi untuk toggle mode

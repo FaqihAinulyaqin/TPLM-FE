@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:lms_sdn_227_margut/api/class_api.dart';
+import '../models/user.dart';
 
 class CreateClassPage extends StatefulWidget {
-  const CreateClassPage({super.key});
+  final User user;
+
+  const CreateClassPage({super.key, required this.user});
 
   @override
   State<CreateClassPage> createState() => _CreateClassPageState();
@@ -9,6 +13,7 @@ class CreateClassPage extends StatefulWidget {
 
 class _CreateClassPageState extends State<CreateClassPage> {
   final TextEditingController _classNameController = TextEditingController();
+  final TextEditingController _classCodeController = TextEditingController();
   bool _isLoading = false;
 
   @override
@@ -18,9 +23,10 @@ class _CreateClassPageState extends State<CreateClassPage> {
   }
 
   Future<void> _handleCreateClass() async {
-    if (_classNameController.text.isEmpty) {
+    if (_classNameController.text.isEmpty ||
+        _classCodeController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nama kelas tidak boleh kosong')),
+        const SnackBar(content: Text('Nama kelas dan kode tidak boleh kosong')),
       );
       return;
     }
@@ -30,25 +36,25 @@ class _CreateClassPageState extends State<CreateClassPage> {
     });
 
     try {
-      // TODO: Call API to create class
-      await Future.delayed(const Duration(seconds: 2));
+      final newClass = await ClassAPI.createClass(
+        _classNameController.text,
+        _classCodeController.text,
+        widget.user.id,
+      );
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Kelas "${_classNameController.text}" berhasil dibuat',
-            ),
-          ),
-        );
-        Navigator.pop(context);
-      }
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Kelas "${newClass.name}" berhasil dibuat')),
+      );
+
+      Navigator.pop(context, newClass);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Gagal membuat kelas: $e')));
-      }
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Gagal membuat kelas: $e')));
     } finally {
       if (mounted) {
         setState(() {
@@ -90,6 +96,22 @@ class _CreateClassPageState extends State<CreateClassPage> {
                 decoration: InputDecoration(
                   hintText: 'Contoh: Matematika Kelas 5A',
                   prefixIcon: const Icon(Icons.class_),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(color: Color(0xFF164863), width: 2),
+                  ),
+                ),
+                enabled: !_isLoading,
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _classCodeController,
+                decoration: InputDecoration(
+                  hintText: 'Contoh: MAT5A2025',
+                  prefixIcon: const Icon(Icons.vpn_key),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import '../models/announcement.dart';
+import '../utils/api_response_handler.dart';
 
 class AnnouncementAPI {
   static final Dio _dio = Dio();
@@ -9,24 +10,29 @@ class AnnouncementAPI {
 
   // Guru: Membuat pengumuman
   static Future<Announcement> createAnnouncement(
-    int classId,
-    String content, {
-    String? attachment,
-    bool allowComments = false,
+    int classId, {
+    required String type,
+    required String title,
+    String? description,
+    int? topicId,
+    bool allowComments = true,
+    List<String>? attachments,
   }) async {
     try {
       FormData formData = FormData.fromMap({
-        'content': content,
+        'type': type,
+        'title': title,
+        'description': description,
         'allow_comments': allowComments,
+        if (topicId != null) 'topic_id': topicId,
       });
 
-      if (attachment != null) {
-        formData.files.add(
-          MapEntry(
-            'attachment',
-            await MultipartFile.fromFile(attachment),
-          ),
-        );
+      if (attachments != null && attachments.isNotEmpty) {
+        for (String attachment in attachments) {
+          formData.files.add(
+            MapEntry('attachments[]', await MultipartFile.fromFile(attachment)),
+          );
+        }
       }
 
       final response = await _dio.post(
@@ -35,9 +41,15 @@ class AnnouncementAPI {
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return Announcement.fromJson(response.data['announcement']);
+        dynamic announcementData = APIResponseHandler.extractData(
+          response,
+          key: 'announcement',
+        );
+        return Announcement.fromJson(announcementData);
       } else {
-        throw Exception('Failed to create announcement: ${response.statusCode}');
+        throw Exception(
+          'Failed to create announcement: ${response.statusCode}',
+        );
       }
     } on DioException catch (e) {
       throw Exception('Create announcement error: ${e.message}');
@@ -49,13 +61,18 @@ class AnnouncementAPI {
   // Mendapatkan daftar pengumuman di kelas
   static Future<List<Announcement>> getAnnouncements(int classId) async {
     try {
-      final response = await _dio.get('$_baseUrl/classes/$classId/announcements');
+      final response = await _dio.get(
+        '$_baseUrl/classes/$classId/announcements',
+      );
 
       if (response.statusCode == 200) {
-        List<dynamic> announcements = response.data['announcements'];
+        List<dynamic> announcements =
+            response.data['data'] ?? response.data['announcements'] ?? [];
         return announcements.map((a) => Announcement.fromJson(a)).toList();
       } else {
-        throw Exception('Failed to fetch announcements: ${response.statusCode}');
+        throw Exception(
+          'Failed to fetch announcements: ${response.statusCode}',
+        );
       }
     } on DioException catch (e) {
       throw Exception('Fetch announcements error: ${e.message}');
@@ -65,9 +82,14 @@ class AnnouncementAPI {
   }
 
   // Mendapatkan detail pengumuman
-  static Future<Announcement> getAnnouncementDetail(int classId, int announcementId) async {
+  static Future<Announcement> getAnnouncementDetail(
+    int classId,
+    int announcementId,
+  ) async {
     try {
-      final response = await _dio.get('$_baseUrl/classes/$classId/announcements/$announcementId');
+      final response = await _dio.get(
+        '$_baseUrl/classes/$classId/announcements/$announcementId',
+      );
 
       if (response.statusCode == 200) {
         return Announcement.fromJson(response.data['announcement']);
@@ -97,10 +119,7 @@ class AnnouncementAPI {
 
       if (attachment != null) {
         formData.files.add(
-          MapEntry(
-            'attachment',
-            await MultipartFile.fromFile(attachment),
-          ),
+          MapEntry('attachment', await MultipartFile.fromFile(attachment)),
         );
       }
 
@@ -110,9 +129,15 @@ class AnnouncementAPI {
       );
 
       if (response.statusCode == 200) {
-        return Announcement.fromJson(response.data['announcement']);
+        dynamic announcementData = APIResponseHandler.extractData(
+          response,
+          key: 'announcement',
+        );
+        return Announcement.fromJson(announcementData);
       } else {
-        throw Exception('Failed to update announcement: ${response.statusCode}');
+        throw Exception(
+          'Failed to update announcement: ${response.statusCode}',
+        );
       }
     } on DioException catch (e) {
       throw Exception('Update announcement error: ${e.message}');
@@ -122,12 +147,19 @@ class AnnouncementAPI {
   }
 
   // Guru: Menghapus pengumuman
-  static Future<void> deleteAnnouncement(int classId, int announcementId) async {
+  static Future<void> deleteAnnouncement(
+    int classId,
+    int announcementId,
+  ) async {
     try {
-      final response = await _dio.delete('$_baseUrl/classes/$classId/announcements/$announcementId');
+      final response = await _dio.delete(
+        '$_baseUrl/classes/$classId/announcements/$announcementId',
+      );
 
       if (response.statusCode != 200 && response.statusCode != 204) {
-        throw Exception('Failed to delete announcement: ${response.statusCode}');
+        throw Exception(
+          'Failed to delete announcement: ${response.statusCode}',
+        );
       }
     } on DioException catch (e) {
       throw Exception('Delete announcement error: ${e.message}');

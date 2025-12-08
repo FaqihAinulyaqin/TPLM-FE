@@ -7,25 +7,20 @@ class CommentAPI {
   static final Dio _dio = Dio();
   static final String _baseUrl = '${dotenv.env['API_HOST']}';
 
-  // User: Membuat komentar di postingan/pengumuman
-  static Future<Comment> createComment(
+  // User: Membuat komentar di pengumuman
+  static Future<Comment> addComment(
     int classId,
-    String targetType, // 'post' atau 'announcement'
-    int targetId,
+    int announcementId,
     String content,
   ) async {
     try {
       final response = await _dio.post(
-        '$_baseUrl/classes/$classId/comments',
-        data: {
-          'target_type': targetType,
-          'target_id': targetId,
-          'content': content,
-        },
+        '$_baseUrl/classes/$classId/announcements/$announcementId/comments',
+        data: {'comment': content},
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return Comment.fromJson(response.data['comment']);
+        return Comment.fromJson(response.data['data']);
       } else {
         throw Exception('Failed to create comment: ${response.statusCode}');
       }
@@ -36,19 +31,19 @@ class CommentAPI {
     }
   }
 
-  // Mendapatkan daftar komentar di postingan
-  static Future<List<Comment>> getPostComments(
+  // Mendapatkan daftar komentar di pengumuman
+  static Future<List<Comment>> getComments(
     int classId,
-    int topicId,
-    int postId,
+    int announcementId,
   ) async {
     try {
       final response = await _dio.get(
-        '$_baseUrl/classes/$classId/topics/$topicId/posts/$postId/comments',
+        '$_baseUrl/classes/$classId/announcements/$announcementId/comments',
       );
 
       if (response.statusCode == 200) {
-        List<dynamic> comments = response.data['comments'];
+        List<dynamic> comments =
+            response.data['data'] ?? response.data['comments'] ?? [];
         return comments.map((c) => Comment.fromJson(c)).toList();
       } else {
         throw Exception('Failed to fetch comments: ${response.statusCode}');
@@ -60,18 +55,20 @@ class CommentAPI {
     }
   }
 
-  // Mendapatkan daftar komentar di pengumuman
-  static Future<List<Comment>> getAnnouncementComments(
+  // Mendapatkan daftar komentar di postingan (untuk future use)
+  static Future<List<Comment>> getPostComments(
     int classId,
-    int announcementId,
+    int topicId,
+    int postId,
   ) async {
     try {
       final response = await _dio.get(
-        '$_baseUrl/classes/$classId/announcements/$announcementId/comments',
+        '$_baseUrl/classes/$classId/topics/$topicId/posts/$postId/comments',
       );
 
       if (response.statusCode == 200) {
-        List<dynamic> comments = response.data['comments'];
+        List<dynamic> comments =
+            response.data['data'] ?? response.data['comments'] ?? [];
         return comments.map((c) => Comment.fromJson(c)).toList();
       } else {
         throw Exception('Failed to fetch comments: ${response.statusCode}');
@@ -92,11 +89,11 @@ class CommentAPI {
     try {
       final response = await _dio.put(
         '$_baseUrl/classes/$classId/comments/$commentId',
-        data: {'content': content},
+        data: {'comment': content},
       );
 
       if (response.statusCode == 200) {
-        return Comment.fromJson(response.data['comment']);
+        return Comment.fromJson(response.data['data']);
       } else {
         throw Exception('Failed to update comment: ${response.statusCode}');
       }
