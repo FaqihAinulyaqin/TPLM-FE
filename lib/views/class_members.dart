@@ -5,11 +5,13 @@ import 'package:lms_sdn_227_margut/models/class_member.dart';
 class ClassMembersPage extends StatefulWidget {
   final int classId;
   final String className;
+  final bool isEmbedded;
 
   const ClassMembersPage({
     super.key,
     required this.classId,
     required this.className,
+    this.isEmbedded = false,
   });
 
   @override
@@ -76,42 +78,66 @@ class _ClassMembersPageState extends State<ClassMembersPage>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.isEmbedded) {
+      return _buildScaffold(withAppBar: false);
+    }
+    return _buildScaffold(withAppBar: true);
+  }
+
+  Widget _buildScaffold({required bool withAppBar}) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFFFFFFF),
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF164863)),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Anggota Kelas',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF164863),
+      appBar: withAppBar
+          ? AppBar(
+              backgroundColor: const Color(0xFFFFFFFF),
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back, color: Color(0xFF164863)),
+                onPressed: () => Navigator.pop(context),
+              ),
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Anggota Kelas',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF164863),
+                    ),
+                  ),
+                  Text(
+                    widget.className,
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                ],
+              ),
+              bottom: TabBar(
+                controller: _tabController,
+                labelColor: const Color(0xFF164863),
+                unselectedLabelColor: Colors.grey,
+                indicatorColor: const Color(0xFF164863),
+                tabs: [
+                  Tab(text: 'Guru (${teachers.length})'),
+                  Tab(text: 'Siswa (${students.length})'),
+                ],
+              ),
+            )
+          : PreferredSize(
+              preferredSize: const Size.fromHeight(48),
+              child: Container(
+                color: Colors.white,
+                child: TabBar(
+                  controller: _tabController,
+                  labelColor: const Color(0xFF164863),
+                  unselectedLabelColor: Colors.grey,
+                  indicatorColor: const Color(0xFF164863),
+                  tabs: [
+                    Tab(text: 'Guru (${teachers.length})'),
+                    Tab(text: 'Siswa (${students.length})'),
+                  ],
+                ),
               ),
             ),
-            Text(
-              widget.className,
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-          ],
-        ),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: const Color(0xFF164863),
-          unselectedLabelColor: Colors.grey,
-          indicatorColor: const Color(0xFF164863),
-          tabs: [
-            Tab(text: 'Guru (${teachers.length})'),
-            Tab(text: 'Siswa (${students.length})'),
-          ],
-        ),
-      ),
       body: _isLoading
           ? Center(
               child: CircularProgressIndicator(

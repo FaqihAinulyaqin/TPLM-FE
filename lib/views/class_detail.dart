@@ -3,11 +3,12 @@ import 'package:lms_sdn_227_margut/api/announcement_api.dart';
 import 'package:lms_sdn_227_margut/models/announcement.dart';
 import 'package:intl/intl.dart';
 import 'announcement_detail.dart';
-import 'class_tasks.dart';
 import 'class_members.dart';
 import 'class_forum.dart';
 import 'create_material.dart';
 import 'create_assignment.dart';
+
+enum ClassDetailTab { announcements, tasks, members, forum }
 
 class ClassDetailPage extends StatefulWidget {
   final int classId;
@@ -27,31 +28,28 @@ class ClassDetailPage extends StatefulWidget {
   State<ClassDetailPage> createState() => _ClassDetailPageState();
 }
 
-class _ClassDetailPageState extends State<ClassDetailPage>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
+class _ClassDetailPageState extends State<ClassDetailPage> {
+  ClassDetailTab _currentTab = ClassDetailTab.announcements;
   List<Announcement> announcements = [];
-  bool _isLoading = false;
+  List<Announcement> tasks = [];
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
     _loadAnnouncements();
   }
 
   Future<void> _loadAnnouncements() async {
-    setState(() {
-      _isLoading = true;
-    });
-
     try {
       final result = await AnnouncementAPI.getAnnouncements(widget.classId);
 
       if (!mounted) return;
 
+      final taskList = result.where((a) => a.type == 'assignment').toList();
+
       setState(() {
         announcements = result;
+        tasks = taskList;
       });
     } catch (e) {
       if (!mounted) return;
@@ -59,12 +57,6 @@ class _ClassDetailPageState extends State<ClassDetailPage>
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Gagal memuat pengumuman: $e')));
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
     }
   }
 
@@ -142,7 +134,6 @@ class _ClassDetailPageState extends State<ClassDetailPage>
 
   @override
   void dispose() {
-    _tabController.dispose();
     super.dispose();
   }
 
@@ -173,82 +164,8 @@ class _ClassDetailPageState extends State<ClassDetailPage>
             ),
           ],
         ),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: const Color(0xFF164863),
-          unselectedLabelColor: Colors.grey,
-          indicatorColor: const Color(0xFF164863),
-          tabs: const [
-            Tab(text: 'Pengumuman'),
-            Tab(text: 'Tugas'),
-          ],
-        ),
       ),
-      body: _isLoading
-          ? Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF164863)),
-              ),
-            )
-          : TabBarView(
-              controller: _tabController,
-              children: [
-                // Tab 1: Pengumuman
-                announcements.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.notifications_none,
-                              size: 64,
-                              color: Colors.grey[300],
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'Belum ada pengumuman',
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: Colors.grey[600],
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: _loadAnnouncements,
-                        color: const Color(0xFF164863),
-                        child: ListView.builder(
-                          itemCount: announcements.length,
-                          padding: const EdgeInsets.all(16),
-                          itemBuilder: (context, index) {
-                            final announcement = announcements[index];
-                            return AnnouncementCard(
-                              announcement: announcement,
-                              classId: widget.classId,
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        AnnouncementDetailPage(
-                                          classId: widget.classId,
-                                          announcement: announcement,
-                                        ),
-                                  ),
-                                );
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                // Tab 2: Tugas
-                ClassTasksPage(
-                  classId: widget.classId,
-                  className: widget.className,
-                ),
-              ],
-            ),
+      body: _buildContent(),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -266,47 +183,50 @@ class _ClassDetailPageState extends State<ClassDetailPage>
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _buildBottomNavItem(
-                icon: Icons.chat_bubble_outline,
-                label: 'Forum',
+                icon: Icons.notifications_outlined,
+                label: 'Pengumuman',
+                isActive: _currentTab == ClassDetailTab.announcements,
                 onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ClassForumPage(
-                        classId: widget.classId,
-                        className: widget.className,
-                      ),
-                    ),
-                  );
+                  setState(() {
+                    _currentTab = ClassDetailTab.announcements;
+                  });
+                },
+              ),
+              _buildBottomNavItem(
+                icon: Icons.assignment_outlined,
+                label: 'Tugas',
+                isActive: _currentTab == ClassDetailTab.tasks,
+                onTap: () {
+                  setState(() {
+                    _currentTab = ClassDetailTab.tasks;
+                  });
                 },
               ),
               if (widget.isTeacher)
                 _buildBottomNavItem(
                   icon: Icons.add_circle_outline,
                   label: 'Tambah',
-                  onTap: _showAddOptionsBottomSheet,
                   isHighlight: true,
+                  onTap: _showAddOptionsBottomSheet,
                 ),
-              _buildBottomNavItem(
-                icon: Icons.assignment_outlined,
-                label: 'Tugas',
-                onTap: () {
-                  _tabController.animateTo(1);
-                },
-              ),
               _buildBottomNavItem(
                 icon: Icons.people_outline,
                 label: 'Anggota',
+                isActive: _currentTab == ClassDetailTab.members,
                 onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ClassMembersPage(
-                        classId: widget.classId,
-                        className: widget.className,
-                      ),
-                    ),
-                  );
+                  setState(() {
+                    _currentTab = ClassDetailTab.members;
+                  });
+                },
+              ),
+              _buildBottomNavItem(
+                icon: Icons.chat_bubble_outline,
+                label: 'Forum',
+                isActive: _currentTab == ClassDetailTab.forum,
+                onTap: () {
+                  setState(() {
+                    _currentTab = ClassDetailTab.forum;
+                  });
                 },
               ),
             ],
@@ -316,12 +236,123 @@ class _ClassDetailPageState extends State<ClassDetailPage>
     );
   }
 
+  Widget _buildContent() {
+    switch (_currentTab) {
+      case ClassDetailTab.announcements:
+        return _buildAnnouncementsTab();
+      case ClassDetailTab.tasks:
+        return _buildTasksTab();
+      case ClassDetailTab.members:
+        return _buildMembersTab();
+      case ClassDetailTab.forum:
+        return _buildForumTab();
+    }
+  }
+
+  Widget _buildAnnouncementsTab() {
+    return announcements.isEmpty
+        ? Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.notifications_none,
+                  size: 64,
+                  color: Colors.grey[300],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Belum ada pengumuman',
+                  style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                ),
+              ],
+            ),
+          )
+        : RefreshIndicator(
+            onRefresh: _loadAnnouncements,
+            color: const Color(0xFF164863),
+            child: ListView.builder(
+              itemCount: announcements.length,
+              padding: const EdgeInsets.all(16),
+              itemBuilder: (context, index) {
+                final announcement = announcements[index];
+                return AnnouncementCard(
+                  announcement: announcement,
+                  classId: widget.classId,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => AnnouncementDetailPage(
+                          classId: widget.classId,
+                          announcement: announcement,
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          );
+  }
+
+  Widget _buildTasksTab() {
+    return tasks.isEmpty
+        ? Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.assignment_outlined,
+                  size: 64,
+                  color: Colors.grey[300],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Belum ada tugas',
+                  style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                ),
+              ],
+            ),
+          )
+        : RefreshIndicator(
+            onRefresh: _loadAnnouncements,
+            color: const Color(0xFF164863),
+            child: ListView.builder(
+              itemCount: tasks.length,
+              padding: const EdgeInsets.all(16),
+              itemBuilder: (context, index) {
+                final task = tasks[index];
+                return TaskCard(task: task);
+              },
+            ),
+          );
+  }
+
+  Widget _buildMembersTab() {
+    return ClassMembersPage(
+      classId: widget.classId,
+      className: widget.className,
+      isEmbedded: true,
+    );
+  }
+
+  Widget _buildForumTab() {
+    return ClassForumPage(
+      classId: widget.classId,
+      className: widget.className,
+      isEmbedded: true,
+    );
+  }
+
   Widget _buildBottomNavItem({
     required IconData icon,
     required String label,
     required VoidCallback onTap,
+    bool isActive = false,
     bool isHighlight = false,
   }) {
+    final isActive_ = isActive || isHighlight;
     return GestureDetector(
       onTap: onTap,
       child: Column(
@@ -329,7 +360,7 @@ class _ClassDetailPageState extends State<ClassDetailPage>
         children: [
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: isHighlight
+            decoration: isActive_
                 ? BoxDecoration(
                     color: const Color(0xFF164863).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
@@ -337,7 +368,7 @@ class _ClassDetailPageState extends State<ClassDetailPage>
                 : null,
             child: Icon(
               icon,
-              color: isHighlight ? const Color(0xFF164863) : Colors.grey[600],
+              color: isActive_ ? const Color(0xFF164863) : Colors.grey[600],
               size: 24,
             ),
           ),
@@ -346,8 +377,8 @@ class _ClassDetailPageState extends State<ClassDetailPage>
             label,
             style: TextStyle(
               fontSize: 11,
-              color: isHighlight ? const Color(0xFF164863) : Colors.grey[600],
-              fontWeight: isHighlight ? FontWeight.bold : FontWeight.normal,
+              color: isActive_ ? const Color(0xFF164863) : Colors.grey[600],
+              fontWeight: isActive_ ? FontWeight.bold : FontWeight.normal,
             ),
           ),
         ],
@@ -471,6 +502,105 @@ class AnnouncementCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class TaskCard extends StatelessWidget {
+  final Announcement task;
+
+  const TaskCard({super.key, required this.task});
+
+  @override
+  Widget build(BuildContext context) {
+    final dateFormat = DateFormat('d MMM yyyy', 'id_ID');
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE63946).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.assignment,
+                    color: Color(0xFFE63946),
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        task.title,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF164863),
+                        ),
+                      ),
+                      Text(
+                        task.author,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              task.description ?? '',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, color: Colors.black87),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Icon(
+                  Icons.calendar_today_outlined,
+                  size: 14,
+                  color: Colors.grey[600],
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  dateFormat.format(task.createdAt),
+                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                ),
+                const Spacer(),
+                if (task.attachments.isNotEmpty)
+                  Row(
+                    children: [
+                      Icon(Icons.attachment, size: 14, color: Colors.grey[600]),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${task.attachments.length} file',
+                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     );
