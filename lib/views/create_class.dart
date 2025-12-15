@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lms_sdn_227_margut/api/class_api.dart';
+import 'package:lms_sdn_227_margut/utils/error_handler.dart';
 import '../models/user.dart';
 
 class CreateClassPage extends StatefulWidget {
@@ -13,21 +14,26 @@ class CreateClassPage extends StatefulWidget {
 
 class _CreateClassPageState extends State<CreateClassPage> {
   final TextEditingController _classNameController = TextEditingController();
-  final TextEditingController _classCodeController = TextEditingController();
+  final TextEditingController _classDescriptionController =
+      TextEditingController();
+  final TextEditingController _classSubjectController = TextEditingController();
   bool _isLoading = false;
 
   @override
   void dispose() {
     _classNameController.dispose();
+    _classDescriptionController.dispose();
+    _classSubjectController.dispose();
     super.dispose();
   }
 
   Future<void> _handleCreateClass() async {
     if (_classNameController.text.isEmpty ||
-        _classCodeController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nama kelas dan kode tidak boleh kosong')),
-      );
+        _classSubjectController.text.isEmpty ||
+        _classDescriptionController.text.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Semua field harus diisi')));
       return;
     }
 
@@ -37,9 +43,9 @@ class _CreateClassPageState extends State<CreateClassPage> {
 
     try {
       final newClass = await ClassAPI.createClass(
-        _classNameController.text,
-        _classCodeController.text,
-        widget.user.id,
+        name: _classNameController.text,
+        description: _classDescriptionController.text,
+        subject: _classSubjectController.text,
       );
 
       if (!mounted) return;
@@ -54,7 +60,7 @@ class _CreateClassPageState extends State<CreateClassPage> {
 
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Gagal membuat kelas: $e')));
+      ).showSnackBar(SnackBar(content: Text(ErrorHandler.getErrorMessage(e))));
     } finally {
       if (mounted) {
         setState(() {
@@ -106,12 +112,42 @@ class _CreateClassPageState extends State<CreateClassPage> {
                 ),
                 enabled: !_isLoading,
               ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDDF2FD),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFF164863), width: 1),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.info, color: Color(0xFF164863), size: 20),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Kode kelas akan dibuat otomatis',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF164863),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Mata Pelajaran',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+              ),
               const SizedBox(height: 8),
               TextField(
-                controller: _classCodeController,
+                controller: _classSubjectController,
                 decoration: InputDecoration(
-                  hintText: 'Contoh: MAT5A2025',
-                  prefixIcon: const Icon(Icons.vpn_key),
+                  hintText: 'Contoh: Matematika',
+                  prefixIcon: const Icon(Icons.subject),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -121,6 +157,28 @@ class _CreateClassPageState extends State<CreateClassPage> {
                   ),
                 ),
                 enabled: !_isLoading,
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Deskripsi Kelas',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _classDescriptionController,
+                decoration: InputDecoration(
+                  hintText: 'Deskripsi singkat tentang kelas',
+                  prefixIcon: const Icon(Icons.description),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(color: Color(0xFF164863), width: 2),
+                  ),
+                ),
+                enabled: !_isLoading,
+                maxLines: 3,
               ),
               const SizedBox(height: 32),
               SizedBox(

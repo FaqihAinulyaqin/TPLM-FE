@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lms_sdn_227_margut/models/class.dart';
 import 'package:lms_sdn_227_margut/providers/api_provider.dart';
+import 'package:lms_sdn_227_margut/utils/error_handler.dart';
 import '../widgets/app_sidebar.dart';
 import '../widgets/class_card.dart';
 import '../models/user.dart';
@@ -39,7 +40,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Gagal memuat kelas: $e')));
+      ).showSnackBar(SnackBar(content: Text(ErrorHandler.getErrorMessage(e))));
     } finally {
       if (mounted) {
         setState(() {
@@ -153,7 +154,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  widget.user.role == 'guru'
+                  widget.user.role == 'teacher'
                       ? 'Kelola kelas Anda di sini'
                       : 'Lihat kelas yang Anda ikuti',
                   style: const TextStyle(fontSize: 14, color: Colors.grey),
@@ -178,7 +179,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         Icon(Icons.class_, size: 64, color: Colors.grey[300]),
                         const SizedBox(height: 16),
                         Text(
-                          widget.user.role == 'guru'
+                          widget.user.role == 'teacher'
                               ? 'Belum ada kelas'
                               : 'Belum bergabung dengan kelas',
                           style: TextStyle(
@@ -196,47 +197,19 @@ class _DashboardPageState extends State<DashboardPage> {
                       return ClassCard(
                         classId: classData.id,
                         className: classData.name,
-                        teacherName: classData.teacher,
-                        classCode: classData.code,
+                        teacherName: classData.teacherName ?? 'Unknown',
+                        classCode: classData.classCode,
                         onTap: () {},
-                        isTeacher: widget.user.role == 'guru',
+                        isTeacher: widget.user.role == 'teacher',
                       );
                     },
                   ),
           ),
         ],
       ),
-      // floatingActionButton: FloatingActionButton.extended(
-      //   onPressed: () {
-      //     if (widget.user.role == 'guru') {
-      //       Navigator.push(
-      //         context,
-      //         MaterialPageRoute(
-      //           builder: (context) => CreateClassPage(user: widget.user),
-      //         ),
-      //       );
-      //     } else {
-      //       Navigator.push(
-      //         context,
-      //         MaterialPageRoute(
-      //           builder: (context) => JoinClassPage(user: widget.user),
-      //         ),
-      //       );
-      //     }
-      //   },
-      //   backgroundColor: const Color(0xFF164863),
-      //   icon: Icon(
-      //     widget.user.role == 'guru' ? Icons.add : Icons.login,
-      //     color: Color(0xFFFFFFFF),
-      //   ),
-      //   label: Text(
-      //     widget.user.role == 'guru' ? 'Buat Kelas' : 'Bergabung',
-      //     style: TextStyle(color: Color(0xFFFFFFFF)),
-      //   ),
-      // ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
-          if (widget.user.role == 'guru') {
+          if (widget.user.role == 'teacher') {
             final result = await Navigator.push(
               context,
               MaterialPageRoute(
@@ -266,11 +239,11 @@ class _DashboardPageState extends State<DashboardPage> {
         },
         backgroundColor: const Color(0xFF164863),
         icon: Icon(
-          widget.user.role == 'guru' ? Icons.add : Icons.login,
+          widget.user.role == 'teacher' ? Icons.add : Icons.login,
           color: Colors.white,
         ),
         label: Text(
-          widget.user.role == 'guru' ? 'Buat Kelas' : 'Bergabung',
+          widget.user.role == 'teacher' ? 'Buat Kelas' : 'Bergabung',
           style: const TextStyle(color: Colors.white),
         ),
       ),

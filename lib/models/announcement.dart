@@ -50,17 +50,36 @@ class Announcement {
           .toList();
     }
 
+    // Safe int parsing
+    int parseIntField(dynamic value) {
+      if (value is int) return value;
+      if (value is String) {
+        return int.tryParse(value) ?? 0;
+      }
+      return 0;
+    }
+
+    // Safe bool parsing
+    bool parseBoolField(dynamic value) {
+      if (value is bool) return value;
+      if (value is int) return value != 0;
+      if (value is String) return value == '1' || value.toLowerCase() == 'true';
+      return false;
+    }
+
     return Announcement(
-      id: json['id'],
-      classId: json['class_id'],
-      topicId: json['topic_id'],
-      teacherId: json['teacher_id'],
+      id: parseIntField(json['id']),
+      classId: parseIntField(json['class_id']),
+      topicId: json['topic_id'] != null
+          ? parseIntField(json['topic_id'])
+          : null,
+      teacherId: parseIntField(json['teacher_id']),
       author: authorName,
       type: json['type'] ?? 'material',
       title: json['title'],
       description: json['description'],
-      allowComments: json['allow_comments'] ?? false,
-      isReused: json['is_reused'] ?? false,
+      allowComments: parseBoolField(json['allow_comments']),
+      isReused: parseBoolField(json['is_reused']),
       attachments: attachments,
       createdAt: DateTime.parse(json['created_at']),
       updatedAt: json['updated_at'] != null

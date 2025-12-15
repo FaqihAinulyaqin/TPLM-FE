@@ -1,13 +1,13 @@
 class User {
   final int id;
   final String name;
-  final String username;
-  final String role; // 'guru' atau 'murid'
+  final String email;
+  final String role; // 'teacher' atau 'student'
 
   User({
     required this.id,
     required this.name,
-    required this.username,
+    required this.email,
     required this.role,
   });
 
@@ -15,7 +15,7 @@ class User {
     return User(
       id: json['id'],
       name: json['name'],
-      username: json['username'],
+      email: json['email'],
       role: json['role'],
     );
   }

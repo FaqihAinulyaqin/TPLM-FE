@@ -2,9 +2,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import '../models/comment.dart';
+import '../utils/dio_client.dart';
 
 class CommentAPI {
-  static final Dio _dio = Dio();
+  static final DioClient _dioClient = DioClient();
   static final String _baseUrl = '${dotenv.env['API_HOST']}';
 
   // User: Membuat komentar di pengumuman
@@ -14,7 +15,7 @@ class CommentAPI {
     String content,
   ) async {
     try {
-      final response = await _dio.post(
+      final response = await _dioClient.dio.post(
         '$_baseUrl/classes/$classId/announcements/$announcementId/comments',
         data: {'comment': content},
       );
@@ -25,6 +26,14 @@ class CommentAPI {
         throw Exception('Failed to create comment: ${response.statusCode}');
       }
     } on DioException catch (e) {
+      if (e.response != null && e.response?.data is Map) {
+        final errorData = e.response?.data as Map<String, dynamic>;
+        final message =
+            errorData['message'] ??
+            errorData['error'] ??
+            'Gagal menambah komentar';
+        throw Exception(message);
+      }
       throw Exception('Create comment error: ${e.message}');
     } catch (e) {
       throw Exception('Unexpected error: $e');
@@ -37,7 +46,7 @@ class CommentAPI {
     int announcementId,
   ) async {
     try {
-      final response = await _dio.get(
+      final response = await _dioClient.dio.get(
         '$_baseUrl/classes/$classId/announcements/$announcementId/comments',
       );
 
@@ -49,6 +58,14 @@ class CommentAPI {
         throw Exception('Failed to fetch comments: ${response.statusCode}');
       }
     } on DioException catch (e) {
+      if (e.response != null && e.response?.data is Map) {
+        final errorData = e.response?.data as Map<String, dynamic>;
+        final message =
+            errorData['message'] ??
+            errorData['error'] ??
+            'Gagal memuat komentar';
+        throw Exception(message);
+      }
       throw Exception('Fetch comments error: ${e.message}');
     } catch (e) {
       throw Exception('Unexpected error: $e');
@@ -62,7 +79,7 @@ class CommentAPI {
     int postId,
   ) async {
     try {
-      final response = await _dio.get(
+      final response = await _dioClient.dio.get(
         '$_baseUrl/classes/$classId/topics/$topicId/posts/$postId/comments',
       );
 
@@ -74,6 +91,14 @@ class CommentAPI {
         throw Exception('Failed to fetch comments: ${response.statusCode}');
       }
     } on DioException catch (e) {
+      if (e.response != null && e.response?.data is Map) {
+        final errorData = e.response?.data as Map<String, dynamic>;
+        final message =
+            errorData['message'] ??
+            errorData['error'] ??
+            'Gagal memuat komentar';
+        throw Exception(message);
+      }
       throw Exception('Fetch comments error: ${e.message}');
     } catch (e) {
       throw Exception('Unexpected error: $e');
@@ -87,7 +112,7 @@ class CommentAPI {
     String content,
   ) async {
     try {
-      final response = await _dio.put(
+      final response = await _dioClient.dio.put(
         '$_baseUrl/classes/$classId/comments/$commentId',
         data: {'comment': content},
       );
@@ -98,6 +123,14 @@ class CommentAPI {
         throw Exception('Failed to update comment: ${response.statusCode}');
       }
     } on DioException catch (e) {
+      if (e.response != null && e.response?.data is Map) {
+        final errorData = e.response?.data as Map<String, dynamic>;
+        final message =
+            errorData['message'] ??
+            errorData['error'] ??
+            'Gagal mengubah komentar';
+        throw Exception(message);
+      }
       throw Exception('Update comment error: ${e.message}');
     } catch (e) {
       throw Exception('Unexpected error: $e');
@@ -107,7 +140,7 @@ class CommentAPI {
   // User: Menghapus komentar milik sendiri
   static Future<void> deleteComment(int classId, int commentId) async {
     try {
-      final response = await _dio.delete(
+      final response = await _dioClient.dio.delete(
         '$_baseUrl/classes/$classId/comments/$commentId',
       );
 
@@ -115,6 +148,14 @@ class CommentAPI {
         throw Exception('Failed to delete comment: ${response.statusCode}');
       }
     } on DioException catch (e) {
+      if (e.response != null && e.response?.data is Map) {
+        final errorData = e.response?.data as Map<String, dynamic>;
+        final message =
+            errorData['message'] ??
+            errorData['error'] ??
+            'Gagal menghapus komentar';
+        throw Exception(message);
+      }
       throw Exception('Delete comment error: ${e.message}');
     } catch (e) {
       throw Exception('Unexpected error: $e');

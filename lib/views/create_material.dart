@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lms_sdn_227_margut/api/announcement_api.dart';
+import 'package:lms_sdn_227_margut/utils/error_handler.dart';
 
 class CreateMaterialPage extends StatefulWidget {
   final int classId;
@@ -52,7 +53,7 @@ class _CreateMaterialPageState extends State<CreateMaterialPage> {
 
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Gagal membuat materi: $e')));
+      ).showSnackBar(SnackBar(content: Text(ErrorHandler.getErrorMessage(e))));
     } finally {
       if (mounted) {
         setState(() {

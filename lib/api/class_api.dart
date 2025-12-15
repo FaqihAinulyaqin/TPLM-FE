@@ -2,30 +2,27 @@ import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import '../models/class.dart';
-import '../utils/api_response_handler.dart';
+import '../utils/dio_client.dart';
 
 class ClassAPI {
-  static final Dio _dio = Dio();
   static final String _baseUrl = '${dotenv.env['API_HOST']}';
+  static final DioClient _dioClient = DioClient();
 
   // Guru: Membuat kelas baru
-  static Future<ClassRoom> createClass(
-    String name,
-    String code,
-    int teacherId,
-  ) async {
+  static Future<ClassRoom> createClass({
+    required String name,
+    required String description,
+    required String subject,
+  }) async {
     try {
-      final response = await _dio.post(
+      final response = await _dioClient.dio.post(
         '$_baseUrl/classes',
-        data: {'name': name, 'code': code, 'teacher_id': teacherId},
+        data: {'name': name, 'description': description, 'subject': subject},
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        // Handle both { data: object } and { class: object }
-        dynamic classData = APIResponseHandler.extractData(
-          response,
-          key: 'class',
-        );
+        // Backend returns: { success: true, data: classRoom }
+        final classData = response.data['data'] as Map<String, dynamic>;
         return ClassRoom.fromJson(classData);
       } else {
         throw Exception('Failed to create class: ${response.statusCode}');
@@ -38,19 +35,16 @@ class ClassAPI {
   }
 
   // Murid: Bergabung ke kelas dengan kode
-  static Future<ClassRoom> joinClass(String code, int userId) async {
+  static Future<ClassRoom> joinClass(String classCode) async {
     try {
-      final response = await _dio.post(
+      final response = await _dioClient.dio.post(
         '$_baseUrl/classes/join',
-        data: {'code': code, 'user_id': userId},
+        data: {'class_code': classCode},
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        // Handle both { data: object } and { class: object }
-        dynamic classData = APIResponseHandler.extractData(
-          response,
-          key: 'class',
-        );
+        // Backend returns: { success: true, data: classRoom }
+        final classData = response.data['data'] as Map<String, dynamic>;
         return ClassRoom.fromJson(classData);
       } else {
         throw Exception('Failed to join class: ${response.statusCode}');
@@ -65,21 +59,14 @@ class ClassAPI {
   // Mendapatkan daftar kelas user
   static Future<List<ClassRoom>> getMyClasses() async {
     try {
-      final response = await _dio.get('$_baseUrl/classes');
+      final response = await _dioClient.dio.get('$_baseUrl/classes');
 
       if (response.statusCode == 200) {
-        // Handle both { data: array } and { classes: array }
-        dynamic classesData = APIResponseHandler.extractData(
-          response,
-          key: 'classes',
-        );
-        if (classesData == null) {
-          return [];
-        }
-        List<dynamic> classes = classesData is List
-            ? classesData
-            : [classesData];
-        return classes.map((c) => ClassRoom.fromJson(c)).toList();
+        // Backend returns: { success: true, data: [...] }
+        final data = response.data['data'] as List<dynamic>;
+        return data
+            .map((c) => ClassRoom.fromJson(c as Map<String, dynamic>))
+            .toList();
       } else {
         throw Exception('Failed to fetch classes: ${response.statusCode}');
       }
@@ -93,14 +80,12 @@ class ClassAPI {
   // Mendapatkan detail kelas
   static Future<ClassRoom> getClassDetail(int classId) async {
     try {
-      final response = await _dio.get('$_baseUrl/classes/$classId');
+      final response = await _dioClient.dio.get('$_baseUrl/classes/$classId');
 
       if (response.statusCode == 200) {
-        // Handle both { data: object } and { class: object }
-        dynamic classData = APIResponseHandler.extractData(
-          response,
-          key: 'class',
-        );
+        // Backend returns: { success: true, data: { class: {...}, ... } }
+        final classData =
+            response.data['data']['class'] as Map<String, dynamic>;
         return ClassRoom.fromJson(classData);
       } else {
         throw Exception('Failed to fetch class detail: ${response.statusCode}');
@@ -115,7 +100,9 @@ class ClassAPI {
   // Guru: Menghapus kelas
   static Future<void> deleteClass(int classId) async {
     try {
-      final response = await _dio.delete('$_baseUrl/classes/$classId');
+      final response = await _dioClient.dio.delete(
+        '$_baseUrl/classes/$classId',
+      );
 
       if (response.statusCode != 200 && response.statusCode != 204) {
         throw Exception('Failed to delete class: ${response.statusCode}');

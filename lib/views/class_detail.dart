@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lms_sdn_227_margut/api/announcement_api.dart';
 import 'package:lms_sdn_227_margut/models/announcement.dart';
-import 'package:intl/intl.dart';
+import 'package:lms_sdn_227_margut/utils/error_handler.dart';
 import 'announcement_detail.dart';
 import 'class_members.dart';
 import 'class_forum.dart';
@@ -56,7 +56,7 @@ class _ClassDetailPageState extends State<ClassDetailPage> {
 
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Gagal memuat pengumuman: $e')));
+      ).showSnackBar(SnackBar(content: Text(ErrorHandler.getErrorMessage(e))));
     }
   }
 
@@ -401,8 +401,11 @@ class AnnouncementCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateFormat = DateFormat('d MMM yyyy HH:mm', 'id_ID');
-    final formattedDate = dateFormat.format(announcement.createdAt);
+    // Format date safely without locale
+    final createdDate = announcement.createdAt;
+    final formattedDate =
+        '${createdDate.day} ${_getMonthName(createdDate.month)} ${createdDate.year} '
+        '${createdDate.hour.toString().padLeft(2, '0')}:${createdDate.minute.toString().padLeft(2, '0')}';
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -506,6 +509,24 @@ class AnnouncementCard extends StatelessWidget {
       ),
     );
   }
+
+  String _getMonthName(int month) {
+    const monthNames = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    return monthNames[month - 1];
+  }
 }
 
 class TaskCard extends StatelessWidget {
@@ -515,7 +536,10 @@ class TaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateFormat = DateFormat('d MMM yyyy', 'id_ID');
+    // Format date safely without locale
+    final createdDate = task.createdAt;
+    final formattedDate =
+        '${createdDate.day} ${_getMonthName(createdDate.month)} ${createdDate.year}';
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -583,7 +607,7 @@ class TaskCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  dateFormat.format(task.createdAt),
+                  formattedDate,
                   style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                 ),
                 const Spacer(),
@@ -604,5 +628,23 @@ class TaskCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _getMonthName(int month) {
+    const monthNames = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    return monthNames[month - 1];
   }
 }

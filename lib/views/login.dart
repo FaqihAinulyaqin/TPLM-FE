@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../providers/api_provider.dart';
 import '../models/user.dart';
 import 'dashboard.dart';
+import 'package:lms_sdn_227_margut/utils/error_handler.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -11,24 +12,22 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePassword = true;
 
   @override
   void dispose() {
-    _usernameController.dispose();
+    _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
   Future<void> _handleLogin() async {
-    if (_usernameController.text.isEmpty || _passwordController.text.isEmpty) {
+    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Username dan Password tidak boleh kosong'),
-        ),
+        const SnackBar(content: Text('Email dan Password tidak boleh kosong')),
       );
       return;
     }
@@ -38,10 +37,12 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     try {
-      User user = await APIProvider.login(
-        _usernameController.text,
+      final result = await APIProvider.login(
+        _emailController.text,
         _passwordController.text,
       );
+
+      final user = result['user'] as User;
 
       if (mounted) {
         // Navigate to dashboard
@@ -54,9 +55,9 @@ class _LoginPageState extends State<LoginPage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Login gagal: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ErrorHandler.getErrorMessage(e))),
+        );
       }
     } finally {
       if (mounted) {
@@ -113,12 +114,12 @@ class _LoginPageState extends State<LoginPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 24.0),
                 child: Column(
                   children: [
-                    // Username Field
+                    // email Field
                     TextField(
-                      controller: _usernameController,
+                      controller: _emailController,
                       keyboardType: TextInputType.text,
                       decoration: InputDecoration(
-                        hintText: 'Username',
+                        hintText: 'email',
                         prefixIcon: const Icon(Icons.person_outline),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),

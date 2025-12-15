@@ -36,7 +36,6 @@ class _JoinClassPageState extends State<JoinClassPage> {
     try {
       final ClassRoom joinedClass = await ClassAPI.joinClass(
         _classCodeController.text.trim(),
-        widget.user.id,
       );
 
       if (!mounted) return;

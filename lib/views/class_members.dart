@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lms_sdn_227_margut/api/class_member_api.dart';
 import 'package:lms_sdn_227_margut/models/class_member.dart';
+import 'package:lms_sdn_227_margut/utils/error_handler.dart';
 
 class ClassMembersPage extends StatefulWidget {
   final int classId;
@@ -60,7 +61,7 @@ class _ClassMembersPageState extends State<ClassMembersPage>
 
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Gagal memuat anggota: $e')));
+      ).showSnackBar(SnackBar(content: Text(ErrorHandler.getErrorMessage(e))));
     } finally {
       if (mounted) {
         setState(() {
@@ -238,7 +239,7 @@ class MemberCard extends StatelessWidget {
               ),
               child: Center(
                 child: Text(
-                  member.userName[0].toUpperCase(),
+                  member.name[0].toUpperCase(),
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -253,7 +254,7 @@ class MemberCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    member.userName,
+                    member.name,
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,

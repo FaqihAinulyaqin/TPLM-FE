@@ -26,10 +26,17 @@ class Comment {
       userName = json['author_name'];
     }
 
+    // Safe type casting for numeric fields
+    int parseIntField(dynamic value) {
+      if (value is int) return value;
+      if (value is String) return int.tryParse(value) ?? 0;
+      return 0;
+    }
+
     return Comment(
-      id: json['id'],
-      announcementId: json['announcement_id'],
-      userId: json['user_id'],
+      id: parseIntField(json['id']),
+      announcementId: parseIntField(json['announcement_id']),
+      userId: parseIntField(json['user_id']),
       authorName: userName,
       content: json['comment'] ?? json['content'] ?? '',
       createdAt: DateTime.parse(json['created_at']),

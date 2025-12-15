@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lms_sdn_227_margut/models/announcement.dart';
 import 'package:lms_sdn_227_margut/api/comment_api.dart';
 import 'package:lms_sdn_227_margut/models/comment.dart';
-import 'package:intl/intl.dart';
+import 'package:lms_sdn_227_margut/utils/error_handler.dart';
 import '../widgets/announcement_widget.dart';
 
 class AnnouncementDetailPage extends StatefulWidget {
@@ -54,7 +54,7 @@ class _AnnouncementDetailPageState extends State<AnnouncementDetailPage> {
 
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Gagal memuat komentar: $e')));
+      ).showSnackBar(SnackBar(content: Text(ErrorHandler.getErrorMessage(e))));
     } finally {
       if (mounted) {
         setState(() {
@@ -98,7 +98,7 @@ class _AnnouncementDetailPageState extends State<AnnouncementDetailPage> {
 
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Gagal menambah komentar: $e')));
+      ).showSnackBar(SnackBar(content: Text(ErrorHandler.getErrorMessage(e))));
     } finally {
       if (mounted) {
         setState(() {
@@ -106,6 +106,24 @@ class _AnnouncementDetailPageState extends State<AnnouncementDetailPage> {
         });
       }
     }
+  }
+
+  String _getMonthName(int month) {
+    const monthNames = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+    return monthNames[month - 1];
   }
 
   @override
@@ -147,8 +165,6 @@ class _AnnouncementDetailPageState extends State<AnnouncementDetailPage> {
   }
 
   Widget _buildCommentsSection() {
-    final dateFormat = DateFormat('d MMM yyyy HH:mm', 'id_ID');
-
     return Container(
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: Colors.grey[300]!)),
@@ -236,7 +252,10 @@ class _AnnouncementDetailPageState extends State<AnnouncementDetailPage> {
                     padding: const EdgeInsets.all(16),
                     itemBuilder: (context, index) {
                       final comment = comments[index];
-                      final commentDate = dateFormat.format(comment.createdAt);
+                      final createdDate = comment.createdAt;
+                      final commentDate =
+                          '${createdDate.day} ${_getMonthName(createdDate.month)} ${createdDate.year} '
+                          '${createdDate.hour.toString().padLeft(2, '0')}:${createdDate.minute.toString().padLeft(2, '0')}';
 
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 16),

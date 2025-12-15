@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lms_sdn_227_margut/api/announcement_api.dart';
+import 'package:lms_sdn_227_margut/utils/error_handler.dart';
 
 class CreateAssignmentPage extends StatefulWidget {
   final int classId;
@@ -70,7 +71,7 @@ class _CreateAssignmentPageState extends State<CreateAssignmentPage> {
 
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Gagal membuat tugas: $e')));
+      ).showSnackBar(SnackBar(content: Text(ErrorHandler.getErrorMessage(e))));
     } finally {
       if (mounted) {
         setState(() {

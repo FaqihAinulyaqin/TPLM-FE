@@ -2,13 +2,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import '../models/announcement.dart';
-import '../utils/api_response_handler.dart';
+import '../utils/dio_client.dart';
 
 class AnnouncementAPI {
-  static final Dio _dio = Dio();
   static final String _baseUrl = '${dotenv.env['API_HOST']}';
+  static final DioClient _dioClient = DioClient();
 
-  // Guru: Membuat pengumuman
+  // Guru: Membuat pengumuman/materi/tugas
   static Future<Announcement> createAnnouncement(
     int classId, {
     required String type,
@@ -23,7 +23,7 @@ class AnnouncementAPI {
         'type': type,
         'title': title,
         'description': description,
-        'allow_comments': allowComments,
+        'allow_comments': allowComments ? '1' : '0',
         if (topicId != null) 'topic_id': topicId,
       });
 
@@ -35,16 +35,14 @@ class AnnouncementAPI {
         }
       }
 
-      final response = await _dio.post(
+      final response = await _dioClient.dio.post(
         '$_baseUrl/classes/$classId/announcements',
         data: formData,
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        dynamic announcementData = APIResponseHandler.extractData(
-          response,
-          key: 'announcement',
-        );
+        // Backend returns: { success: true, data: {...} }
+        final announcementData = response.data['data'] as Map<String, dynamic>;
         return Announcement.fromJson(announcementData);
       } else {
         throw Exception(
@@ -52,23 +50,48 @@ class AnnouncementAPI {
         );
       }
     } on DioException catch (e) {
+      // Handle validation errors (422) and other errors
+      if (e.response != null) {
+        final errorData = e.response!.data as Map<String, dynamic>?;
+        final message =
+            errorData?['message'] ?? 'Failed to create announcement';
+        final errors = errorData?['errors'] as Map<String, dynamic>?;
+
+        // Build detailed error message
+        String errorMessage = message;
+        if (errors != null && errors.isNotEmpty) {
+          final errorMessages = <String>[];
+          errors.forEach((key, value) {
+            if (value is List && value.isNotEmpty) {
+              errorMessages.add(value[0]);
+            }
+          });
+          if (errorMessages.isNotEmpty) {
+            errorMessage = errorMessages.join('\n');
+          }
+        }
+
+        throw Exception(errorMessage);
+      }
       throw Exception('Create announcement error: ${e.message}');
     } catch (e) {
-      throw Exception('Unexpected error: $e');
+      throw Exception('$e');
     }
   }
 
-  // Mendapatkan daftar pengumuman di kelas
+  // Mendapatkan daftar pengumuman/tugas di kelas
   static Future<List<Announcement>> getAnnouncements(int classId) async {
     try {
-      final response = await _dio.get(
+      final response = await _dioClient.dio.get(
         '$_baseUrl/classes/$classId/announcements',
       );
 
       if (response.statusCode == 200) {
-        List<dynamic> announcements =
-            response.data['data'] ?? response.data['announcements'] ?? [];
-        return announcements.map((a) => Announcement.fromJson(a)).toList();
+        // Backend returns: { success: true, data: [...] }
+        List<dynamic> announcements = response.data['data'] ?? [];
+        return announcements
+            .map((a) => Announcement.fromJson(a as Map<String, dynamic>))
+            .toList();
       } else {
         throw Exception(
           'Failed to fetch announcements: ${response.statusCode}',
@@ -87,12 +110,15 @@ class AnnouncementAPI {
     int announcementId,
   ) async {
     try {
-      final response = await _dio.get(
+      final response = await _dioClient.dio.get(
         '$_baseUrl/classes/$classId/announcements/$announcementId',
       );
 
       if (response.statusCode == 200) {
-        return Announcement.fromJson(response.data['announcement']);
+        // Backend returns: { success: true, data: {...} }
+        return Announcement.fromJson(
+          response.data['data'] as Map<String, dynamic>,
+        );
       } else {
         throw Exception('Failed to fetch announcement: ${response.statusCode}');
       }
@@ -106,34 +132,37 @@ class AnnouncementAPI {
   // Guru: Mengedit pengumuman
   static Future<Announcement> updateAnnouncement(
     int classId,
-    int announcementId,
-    String content, {
-    String? attachment,
+    int announcementId, {
+    required String title,
+    String? description,
     bool allowComments = false,
+    List<String>? attachments,
   }) async {
     try {
       FormData formData = FormData.fromMap({
-        'content': content,
+        'title': title,
+        'description': description,
         'allow_comments': allowComments,
       });
 
-      if (attachment != null) {
-        formData.files.add(
-          MapEntry('attachment', await MultipartFile.fromFile(attachment)),
-        );
+      if (attachments != null && attachments.isNotEmpty) {
+        for (String attachment in attachments) {
+          formData.files.add(
+            MapEntry('attachments[]', await MultipartFile.fromFile(attachment)),
+          );
+        }
       }
 
-      final response = await _dio.put(
+      final response = await _dioClient.dio.put(
         '$_baseUrl/classes/$classId/announcements/$announcementId',
         data: formData,
       );
 
       if (response.statusCode == 200) {
-        dynamic announcementData = APIResponseHandler.extractData(
-          response,
-          key: 'announcement',
+        // Backend returns: { success: true, data: {...} }
+        return Announcement.fromJson(
+          response.data['data'] as Map<String, dynamic>,
         );
-        return Announcement.fromJson(announcementData);
       } else {
         throw Exception(
           'Failed to update announcement: ${response.statusCode}',
@@ -152,7 +181,7 @@ class AnnouncementAPI {
     int announcementId,
   ) async {
     try {
-      final response = await _dio.delete(
+      final response = await _dioClient.dio.delete(
         '$_baseUrl/classes/$classId/announcements/$announcementId',
       );
 
