@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:lms_sdn_227_margut/api/announcement_api.dart';
 import 'package:lms_sdn_227_margut/utils/error_handler.dart';
 
@@ -17,6 +18,8 @@ class _CreateMaterialPageState extends State<CreateMaterialPage> {
   final _descriptionController = TextEditingController();
   bool _allowComments = true;
   bool _isLoading = false;
+  List<String> _attachments = [];
+  Map<String, String> _attachmentNames = {};
 
   @override
   void dispose() {
@@ -39,6 +42,7 @@ class _CreateMaterialPageState extends State<CreateMaterialPage> {
         title: _titleController.text,
         description: _descriptionController.text,
         allowComments: _allowComments,
+        attachments: _attachments.isNotEmpty ? _attachments : null,
       );
 
       if (!mounted) return;
@@ -61,6 +65,31 @@ class _CreateMaterialPageState extends State<CreateMaterialPage> {
         });
       }
     }
+  }
+
+  Future<void> _pickFiles() async {
+    final result = await FilePicker.platform.pickFiles(
+      allowMultiple: true,
+      type: FileType.any,
+    );
+
+    if (result != null) {
+      setState(() {
+        for (var file in result.files) {
+          if (file.path != null) {
+            _attachments.add(file.path!);
+            _attachmentNames[file.path!] = file.name;
+          }
+        }
+      });
+    }
+  }
+
+  void _removeAttachment(String path) {
+    setState(() {
+      _attachments.remove(path);
+      _attachmentNames.remove(path);
+    });
   }
 
   @override
@@ -170,6 +199,61 @@ class _CreateMaterialPageState extends State<CreateMaterialPage> {
                   controlAffinity: ListTileControlAffinity.leading,
                   contentPadding: EdgeInsets.zero,
                 ),
+                const SizedBox(height: 24),
+                const Text(
+                  'Lampiran (Opsional)',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF164863),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _pickFiles,
+                  icon: const Icon(Icons.attach_file),
+                  label: const Text('Pilih File'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF164863),
+                    side: const BorderSide(color: Color(0xFF164863)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+                if (_attachments.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey[300]!),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: _attachments.length,
+                      itemBuilder: (context, index) {
+                        final path = _attachments[index];
+                        final name = _attachmentNames[path] ?? 'File';
+                        return ListTile(
+                          leading: const Icon(
+                            Icons.description_outlined,
+                            color: Color(0xFF164863),
+                          ),
+                          title: Text(
+                            name,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.close, size: 20),
+                            onPressed: () => _removeAttachment(path),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 32),
                 SizedBox(
                   width: double.infinity,
