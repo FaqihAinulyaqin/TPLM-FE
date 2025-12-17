@@ -10,6 +10,19 @@ android {
     compileSdk = flutter.compileSdkVersion
     ndkVersion = "27.0.12077973"
 
+    applicationVariants.all { variant ->
+        variant.outputs.all { output ->
+            def appName = "LMS SDN 227 Margut" // Replace "MyAppName" with your desired name
+            def versionName = variant.versionName
+            def versionCode = variant.versionCode
+
+            // Construct the new APK file name (example format: MyAppName_1.0.0_1.apk)
+            def newApkName = "${appName}_${versionName}_${versionCode}.apk"
+            output.outputFileName = newApkName
+        }
+    }
+
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
