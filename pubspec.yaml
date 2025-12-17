@@ -39,8 +39,13 @@ dependencies:
   flutter_dotenv: ^5.1.0
   intl: ^0.20.0
   file_picker: ^8.0.0
+  path_provider: ^2.1.0
+  flutter_downloader: ^1.11.10
+  permission_handler: ^12.0.1
 
 dev_dependencies:
+  flutter_launcher_icons: ^0.13.1
+
   flutter_test:
     sdk: flutter
 
@@ -50,6 +55,11 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
+
+flutter_icons:
+  android: "ic_launcher"
+  ios: "ic_launcher"
+  image_path: "assets/Logo/image.png"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -67,6 +77,7 @@ flutter:
   #   - images/a_dot_ham.jpeg
   assets:
     - assets/
+    - assets/Logo/
     - .env
 
   # An image asset can refer to one or more resolution-specific "variants", see

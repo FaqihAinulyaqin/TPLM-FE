@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:lms_sdn_227_margut/models/announcement.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter_downloader/flutter_downloader.dart';
+import 'package:path_provider/path_provider.dart';
+import 'dart:io';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:lms_sdn_227_margut/utils/download_callback.dart';
 
 class AnnouncementWidget extends StatelessWidget {
   final Announcement announcement;
@@ -202,57 +207,160 @@ class AttachmentItem extends StatelessWidget {
 
   const AttachmentItem({super.key, required this.attachment});
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey[300]!),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            _getFileIcon(attachment.fileType),
-            color: _getFileColor(attachment.fileType),
-            size: 28,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
+  Future<void> _downloadFile(BuildContext context) async {
+    try {
+      // Get Downloads directory (user accessible)
+      final directory = await getExternalStorageDirectory();
+      final downloadPath = '${directory?.path}/Downloads';
+
+      // Create Downloads folder if not exists
+      final downloadDir = Directory(downloadPath);
+      if (!await downloadDir.exists()) {
+        await downloadDir.create(recursive: true);
+      }
+
+      // Build download URL
+      final apiHost = dotenv.env['API_HOST'] ?? '';
+      final filename = attachment.filePath.split('/').last;
+      final downloadUrl = '$apiHost/attachments/$filename';
+
+      print('Download URL: $downloadUrl');
+      print('Save path: $downloadPath');
+
+      // Setup callback untuk detect download completion
+      FlutterDownloader.registerCallback(AppDownloadCallback.callback);
+
+      // Start download
+      final taskId = await FlutterDownloader.enqueue(
+        url: downloadUrl,
+        savedDir: downloadPath,
+        fileName: attachment.fileName,
+        showNotification: true,
+        openFileFromNotification: false,
+      );
+
+      if (taskId != null) {
+        if (!context.mounted) return;
+
+        // Show snackbar dengan info lokasi penyimpanan
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const Text('Mengunduh file...'),
+                const SizedBox(height: 4),
                 Text(
-                  attachment.fileName,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  attachment.fileType,
-                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                  'Lokasi: $downloadPath',
+                  style: const TextStyle(fontSize: 12),
                 ),
               ],
             ),
+            duration: const Duration(seconds: 3),
+            action: SnackBarAction(label: 'OK', onPressed: () {}),
           ),
-          const SizedBox(width: 8),
-          IconButton(
-            onPressed: () {
-              // TODO: Implement download functionality
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Download akan segera tersedia')),
-              );
-            },
-            icon: const Icon(Icons.download),
-            color: const Color(0xFF164863),
+        );
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal mengunduh: $e'),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isImage = attachment.fileType.contains('image');
+    final previewUrl = _buildPreviewUrl();
+
+    return Column(
+      children: [
+        // Image preview if it's an image
+        if (isImage)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.grey[300]!),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                previewUrl,
+                fit: BoxFit.cover,
+                height: 200,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    height: 200,
+                    color: Colors.grey[200],
+                    child: const Center(child: Icon(Icons.image_not_supported)),
+                  );
+                },
+              ),
+            ),
           ),
-        ],
-      ),
+
+        // File info and download button
+        Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.grey[300]!),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                _getFileIcon(attachment.fileType),
+                color: _getFileColor(attachment.fileType),
+                size: 28,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      attachment.fileName,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      attachment.fileType,
+                      style: const TextStyle(fontSize: 11, color: Colors.grey),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                onPressed: () => _downloadFile(context),
+                icon: const Icon(Icons.download),
+                color: const Color(0xFF164863),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
+  }
+
+  String _buildPreviewUrl() {
+    final apiHost = dotenv.env['API_HOST'] ?? 'http://localhost:8000/api';
+    final baseUrl = apiHost.replaceAll('/api', '');
+    final filename = attachment.filePath.split('/').last;
+    return '$baseUrl/storage/attachments/$filename';
   }
 
   IconData _getFileIcon(String fileType) {

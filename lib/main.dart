@@ -1,13 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:flutter_downloader/flutter_downloader.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'views/login.dart';
 
 Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: '.env');
+  // Initialize flutter_downloader
+  await FlutterDownloader.initialize(debug: true);
+  // Request storage permission on app startup
+  await _requestStoragePermission();
   // Initialize locale data for intl
   await initializeDateFormatting('id_ID', null);
   runApp(const MyApp());
+}
+
+Future<void> _requestStoragePermission() async {
+  final status = await Permission.storage.request();
+  print('Storage permission status: $status');
 }
 
 class MyApp extends StatelessWidget {
